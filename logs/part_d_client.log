@@ -1,0 +1,26 @@
+reply truncated (finish_reason='length'); raise max_tokens for a full answer
+
+==============================================================================
+(a) 401 without Authorization header, 404 for a wrong URL
+==============================================================================
+no Authorization header -> 401
+wrong URL               -> 404
+empty messages -> LLMError (no retry), post calls made: 1 | API error 400: {"error": {"message": "Request needs 'model' 
+
+==============================================================================
+(b) max_tokens=3 -> finish_reason 'length'
+==============================================================================
+finish_reason: length | text: I am
+call_llm noted truncation, stats['truncated'] = 1
+
+==============================================================================
+(c) the model has no memory unless you resend the history
+==============================================================================
+alone      : I do not know your name.
+with memory: Your name is Asha.
+
+==============================================================================
+(d) 30 simple calls: 3 rate limits recovered by retry, 33 post calls in total
+==============================================================================
+rate limits recovered: 3 | total calls to post: 33
+back-off waits used (BASE_DELAY * 2**n): [0.05, 0.1, 0.2]

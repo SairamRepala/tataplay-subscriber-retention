@@ -1,0 +1,102 @@
+
+==============================================================================
+1. K-MEANS: elbow and silhouette for K = 2..8
+==============================================================================
+ K   inertia  silhouette
+ 2    3728.2  0.420
+ 3    2813.0  0.346
+ 4    2193.9  0.340
+ 5    1781.1  0.343
+ 6    1502.5  0.344
+ 7    1292.8  0.364
+ 8    1191.4  0.336
+
+==============================================================================
+2. SEGMENT PROFILE (label 'churned' is used only to DESCRIBE segments, never to build them)
+==============================================================================
+            size  tenure  hours  recharge  churn_rate      segment_name                                                                                          action
+segment_id                                                                                                                                                             
+0            593   23.58   7.08    301.33        0.22      Budget Value                                    Maintain: keep low-cost plans simple, upsell one add-on pack
+1            543   34.16  22.24    559.73        0.13  Loyal Mainstream                                                Nurture: gentle upsell to HD plan, reward tenure
+2            480   34.20  33.64    942.32        0.11           Premium               Protect: priority support, early access to HD / sports packs, no discounts needed
+3            784    6.32  14.85    513.51        0.33           At-Risk  Intervene: auto-renew setup, grace period, loyalty or free add-on offer (see retention policy)
+NOTE: cluster numbers are only labels with no order; the business names carry the meaning.
+wrote outputs/segments.csv: 2400 rows
+
+==============================================================================
+2b. ASSIGN A NEW SUBSCRIBER BY HAND (tenure 4, 15 h/week, INR 520)
+==============================================================================
+   cluster 3 (At-Risk): distance 0.153
+   cluster 0 (Budget Value): distance 1.708
+   cluster 1 (Loyal Mainstream): distance 2.094
+   cluster 2 (Premium): distance 3.117
+hand-computed nearest: 3 At-Risk | kmeans.predict says: 3 | agree: True
+
+==============================================================================
+3a. CORRELATION of the four viewing features
+==============================================================================
+                        hours_watched_per_week  hd_hours_per_week  sports_hours_per_week  channels_watched
+hours_watched_per_week                   1.000              0.979                  0.947             0.938
+hd_hours_per_week                        0.979              1.000                  0.927             0.921
+sports_hours_per_week                    0.947              0.927                  1.000             0.891
+channels_watched                         0.938              0.921                  0.891             1.000
+pairs with |corr| > 0.9:
+   hours_watched_per_week - hd_hours_per_week: 0.979
+   hours_watched_per_week - sports_hours_per_week: 0.947
+   hours_watched_per_week - channels_watched: 0.938
+   hd_hours_per_week - sports_hours_per_week: 0.927
+   hd_hours_per_week - channels_watched: 0.921
+
+==============================================================================
+3b. SPEND MODEL (only subscribers who stayed: next_cycle_recharge_inr is known)
+==============================================================================
+train / test rows: 1508 / 378
+Ridge: best alpha 0.01
+Lasso: best alpha 0.1
+
+model              CV_R2  test_R2    MAE   RMSE
+LinearRegression  0.9941   0.9930  20.16  24.70
+Ridge             0.9941   0.9930  20.16  24.70
+Lasso             0.9941   0.9930  20.11  24.65
+
+==============================================================================
+3c. LASSO zeroes out redundant features
+==============================================================================
+monthly_recharge_inr      269.600
+tenure_months               0.000
+hours_watched_per_week     -0.000
+hd_hours_per_week          30.980
+sports_hours_per_week      23.867
+channels_watched            0.000
+support_calls_90d          -0.931
+coefficients exactly zero: ['tenure_months', 'hours_watched_per_week', 'channels_watched']
+
+==============================================================================
+3d. STABILITY of the hours_watched_per_week coefficient across five 80% subsamples
+==============================================================================
+LinearRegression   coefficients [-5.73 -1.71 -4.84 -7.74 -4.73] | population std (ddof=0) = 1.945
+Ridge(alpha=30)    coefficients [13.26 15.55 13.58 13.02 13.79] | population std (ddof=0) = 0.896
+
+==============================================================================
+4. REVENUE AT RISK for the 480 test subscribers
+==============================================================================
+subscriber_id  churn_probability  predicted_next_recharge_inr  revenue_at_risk_inr     segment_name  churned
+      TP00798           0.827802                       973.55               805.91          Premium        1
+      TP02346           0.728875                      1012.06               737.67          Premium        1
+      TP02228           0.584718                      1194.10               698.21          Premium        1
+      TP00923           0.524680                      1298.76               681.43          Premium        1
+      TP00986           0.703701                       908.66               639.42          At-Risk        1
+      TP00061           0.684638                       866.39               593.16          At-Risk        1
+      TP00453           0.569806                      1037.07               590.93          At-Risk        1
+      TP01620           0.647568                       893.39               578.53          At-Risk        1
+      TP00188           0.647099                       784.09               507.38 Loyal Mainstream        1
+      TP01548           0.367085                      1320.75               484.83          Premium        0
+      TP02317           0.432322                      1116.04               482.49          Premium        1
+      TP01015           0.398383                      1195.13               476.12          Premium        0
+      TP00834           0.653293                       726.82               474.83          At-Risk        1
+      TP02113           0.756926                       621.59               470.50 Loyal Mainstream        1
+      TP00789           0.438227                      1069.05               468.49          Premium        0
+
+sum of revenue at risk (top 15): INR 8,689.90
+of the 15, 12 actually churned (base rate 21%)
+NOTE: built from test-set subscribers whose outcome is already known -> illustrates the method, not a forward-looking evaluation.

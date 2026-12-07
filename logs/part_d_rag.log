@@ -1,0 +1,37 @@
+
+==============================================================================
+(a) CHUNKS (size 400, overlap 60)
+==============================================================================
+  cancellation_policy.txt              664 chars -> 2 chunks
+  plan_change_policy.txt               752 chars -> 3 chunks
+  recharge_and_refund_policy.txt       971 chars -> 3 chunks
+  retention_offers_policy.txt          851 chars -> 3 chunks
+  technical_support_policy.txt         718 chars -> 2 chunks
+  total chunks: 13
+
+==============================================================================
+(b)/(c) RETRIEVAL QUALITY (cosine similarity = 1 - distance, ONNX MiniLM-L6-v2)
+==============================================================================
+answerable: file in top-3 = 12 of 12 | top-1 file correct = 12 of 12
+answerable top-1 similarity: 0.334 .. 0.637 (mean 0.514)
+unanswerable top-1 similarity: [0.069, -0.047, 0.295, 0.304]
+     +0.069  -> recharge_and_refund_policy.txt   Who won the cricket world cup final?
+     -0.047  -> plan_change_policy.txt           Give me a recipe for paneer butter masala.
+     +0.295  -> retention_offers_policy.txt      Does the company offer a student discount?
+     +0.304  -> plan_change_policy.txt           Is international roaming available on the mobile app?
+keyword baseline top-1 correct: 9 of 12
+
+==============================================================================
+(d) REJECTION THRESHOLD AND GROUNDED vs UNGROUNDED ANSWERS
+==============================================================================
+lowest answerable 0.334, highest unanswerable 0.304 -> threshold 0.319 (window only 0.030 wide)
+grounded answers containing the expected fact: 12 of 12
+unanswerable questions given the fallback sentence: 4 of 4
+distinct ungrounded answers across all 16 questions: 1
+ungrounded answer (same for all): As of my last update, this is usually processed within 3 working days and the fee is typically INR 500.
+
+==============================================================================
+(e) SMALLER CHUNKS: size 200, overlap 30
+==============================================================================
+chunks: 25 | expected fact within top-3 chunks: 11 of 12 | grounded answers containing it: 8 of 12
+(400/60 for comparison: 13 chunks, fact in top-3 chunks 12 of 12)

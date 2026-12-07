@@ -1,0 +1,31 @@
+
+==============================================================================
+TASK 2: CLASSIFICATION WITH THREE PROMPTS (146 readable tickets)
+==============================================================================
+readable tickets: 146
+weak      : valid labels 0/146 | correct 0 (0.00%) | rate limits recovered 18
+zero_shot : valid labels 146/146 | correct 123 (84.25%) | rate limits recovered 18
+few_shot  : valid labels 146/146 | correct 142 (97.26%) | rate limits recovered 18
+
+Tickets the few-shot prompt still gets wrong:
+  T0041 true=plan_change   predicted=billing       | Subscriber ID TP01253. My last recharge went through fine, now I want to move to the Premium plan.
+  T0094 true=cancellation  predicted=signal        | I want to cancel my subscription because the picture keeps freezing.
+  T0110 true=signal        predicted=cancellation  | Subscriber ID TP00447. I do not want to cancel, but there is no signal since last night.
+  T0136 true=signal        predicted=cancellation  | Subscriber ID TP02248. I do not want to cancel, but there is no signal since last night. Please help.
+
+==============================================================================
+TASK 3: VALIDATED EXTRACTION WITH RETRY AND GRACEFUL FAILURE
+==============================================================================
+Pydantic by hand:
+  urgency='3' (string)   -> accepted, urgency is now 3 (int)
+  urgency=9              -> ValidationError: field='urgency', type='less_than_equal'
+  category='refund'      -> ValidationError: field='category', type='literal_error'
+
+outcomes:
+  valid on first attempt : 118
+  valid after one retry  : 28
+  valid after two retries: 0
+  manual_review          : 4 ['T0018', 'T0059', 'T0104', 'T0141']
+first-attempt failures: 32 total | not valid JSON: 16 (12 chatty prose + 4 unreadable tickets) | valid JSON but breaks schema: 16
+rate limits recovered: 23
+among the 146 valid records: wants_refund true = 31, null subscriber_id = 75

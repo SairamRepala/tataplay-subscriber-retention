@@ -1,0 +1,86 @@
+
+==============================================================================
+1. FRAMING
+==============================================================================
+class balance: 514 of 2400 churned (21.42%)
+recency_days missing for 76 subscribers
+
+==============================================================================
+2. SPLIT (60 / 20 / 20) AND LEAKAGE EXPERIMENT
+==============================================================================
+train      : 1440 rows, 308 churners
+validation : 480 rows, 103 churners
+test       : 480 rows, 103 churners
+WITH leakage   : validation accuracy 0.983, churn F1 0.961
+WITHOUT leakage: validation accuracy 0.823, churn F1 0.509
+
+==============================================================================
+3. PREPROCESSING (fitted on TRAIN only)
+==============================================================================
+output columns: 31
+median age learned by imputer: 38.0
+scaler mean tenure (train) 22.65 vs full-data mean 22.46
+no missing value remains after the transform: OK
+
+==============================================================================
+4. BASELINE, SIMPLE MODELS, OVERFITTING (validation)
+==============================================================================
+majority baseline: accuracy 0.785, churn F1 0.000
+logistic regression acc/prec/rec/F1: 0.833 / 0.646 / 0.495 / 0.560
+unrestricted decision tree: train accuracy 1.000, validation F1 0.459
+default random forest    : train accuracy 1.000, validation F1 0.509
+
+decision-tree depth sweep:
+depth  train_acc  val_F1
+    1      0.815   0.434
+    2      0.832   0.413
+    3      0.839   0.408
+    4      0.844   0.422
+    5      0.863   0.529
+    6      0.883   0.545
+    7      0.908   0.502
+    8      0.924   0.489
+    9      0.944   0.461
+   10      0.957   0.440
+
+==============================================================================
+5. GRID SEARCH (5-fold stratified CV on TRAIN only)
+==============================================================================
+logistic regression: 5 combinations x 5 folds = 25 fits | best {'model__C': 100} | CV F1 0.507 (std 0.035)
+random forest: 45 combinations x 5 folds = 225 fits | best {'model__max_depth': 8, 'model__max_features': 5, 'model__n_estimators': 100} | CV F1 0.434 (std 0.060)
+LR mean CV F1 per C: {0.01: np.float64(0.415), 0.1: np.float64(0.5), 1: np.float64(0.503), 10: np.float64(0.505), 100: np.float64(0.507)}
+
+==============================================================================
+6. THRESHOLD BY COST (validation) THEN ONE TEST EVALUATION
+==============================================================================
+random forest: best threshold 0.30, validation cost INR 51,900
+   cost curve: {0.1: 75000, 0.15: 63900, 0.2: 55800, 0.25: 56400, 0.3: 51900, 0.35: 57300, 0.4: 57900, 0.45: 66000, 0.5: 75600, 0.55: 88500, 0.6: 102000, 0.65: 105900, 0.7: 109200, 0.75: 117600, 0.8: 122400, 0.85: 122400, 0.9: 123600}
+logistic regression: best threshold 0.20, validation cost INR 56,400
+   cost curve: {0.1: 65400, 0.15: 61200, 0.2: 56400, 0.25: 60600, 0.3: 61500, 0.35: 62400, 0.4: 63900, 0.45: 66600, 0.5: 72300, 0.55: 75300, 0.6: 79500, 0.65: 80400, 0.7: 85800, 0.75: 88500, 0.8: 91800, 0.85: 98400, 0.9: 109200}
+
+reference policies on TEST: no action = INR 123,600; offer everybody = INR 113,100 (only the stayers' offers are wasted)
+random forest @ 0.30: TN/FP/FN/TP = 311/66/29/74 | precision 0.529 recall 0.718 F1 0.609 | cost INR 54,600
+logistic regression @ 0.20: TN/FP/FN/TP = 275/102/17/86 | precision 0.457 recall 0.835 F1 0.591 | cost INR 51,000
+
+SELECTED (lowest validation cost): random forest with threshold 0.30
+bars on test -> cost 54,600 <= 74,160: True | recall 0.718 >= 0.55: True | F1 0.609 >= 0.50: True
+
+==============================================================================
+7. EXPLAIN, PERSIST AND SCORE
+==============================================================================
+top-5 random-forest feature importances:
+ num__support_calls_90d    0.198
+num__recency_days         0.090
+num__tenure_months        0.082
+num__n_success_6m         0.079
+num__hd_hours_per_week    0.067
+
+logistic-regression coefficients (standardised features):
+   num__support_calls_90d          +1.075
+   num__tenure_months              -0.511
+   num__n_failed_6m                +0.211
+   num__recency_days               +0.273
+   num__hours_watched_per_week     -0.043
+
+reloaded model reproduces the original test predictions exactly: OK | max |prob difference| = 0.0
+wrote outputs/test_scores.csv: (480, 3)

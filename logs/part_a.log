@@ -1,0 +1,143 @@
+
+==============================================================================
+AUDIT: subscribers.csv (raw)
+==============================================================================
+shape: (2415, 17)
+                           dtype  missing  missing_pct
+subscriber_id                str        0         0.00
+city                         str        0         0.00
+plan_id                      str        0         0.00
+tenure_months              int64        0         0.00
+age                      float64       99         4.10
+payment_mode                 str      116         4.80
+auto_renew                   str        0         0.00
+add_on_count               int64        0         0.00
+monthly_recharge_inr       int64        0         0.00
+hours_watched_per_week   float64        0         0.00
+hd_hours_per_week        float64        0         0.00
+sports_hours_per_week    float64        0         0.00
+channels_watched           int64        0         0.00
+support_calls_90d          int64        0         0.00
+closure_request_logged       str        0         0.00
+next_cycle_recharge_inr  float64      516        21.37
+churned                    int64        0         0.00
+
+==============================================================================
+AUDIT: recharges.csv (raw)
+==============================================================================
+shape: (13055, 6)
+              dtype  missing  missing_pct
+recharge_id     str        0          0.0
+subscriber_id   str        0          0.0
+recharge_date   str        0          0.0
+amount_inr      str        0          0.0
+status          str        0          0.0
+channel         str        0          0.0
+
+==============================================================================
+AUDIT: headline figures
+==============================================================================
+subscribers rows                      : 2415
+subscribers exact duplicate rows      : 15
+distinct subscriber_id                : 2400
+blank age                             : 99
+age outside 10-100                    : 6
+blank payment_mode                    : 116
+distinct raw city spellings           : 22
+distinct raw auto_renew spellings     : 6
+blank next_cycle_recharge_inr         : 516
+recharges rows                        : 13055
+recharges exact duplicate rows        : 60
+distinct recharge_id                  : 12995
+amount_inr not a plain number         : 366
+distinct raw status spellings         : 6
+recharge rows with unknown subscriber : 10
+
+==============================================================================
+CLEAN: subscribers
+==============================================================================
+rule 1 duplicate rows removed         : 15 -> 2400 rows
+rule 2 city values changed            : 892
+city
+Mumbai       524
+Delhi        436
+Chennai      391
+Bengaluru    386
+Hyderabad    262
+Pune         245
+Kolkata      156
+rule 3 auto_renew values changed      : 695
+auto_renew
+No     1355
+Yes    1045
+rule 4 impossible ages set to missing : 6
+remaining missing age / payment_mode  : 104 / 114
+churned: 514 of 2400 (21.42%)
+
+==============================================================================
+CLEAN: recharges
+==============================================================================
+rule 1 duplicate rows removed         : 60
+rule 2 orphan rows removed            : 10 -> 12985 rows
+rule 3 status lower-cased             : {'success': 11442, 'failed': 1422, 'pending': 121}
+rule 4 amounts rebuilt                : 364
+total successful recharge amount      : INR 6,457,573
+
+saved data/clean/*.csv and data/tataplay.db
+
+==============================================================================
+Q1 revenue by plan (successful recharges only)
+==============================================================================
+   plan_name  revenue_inr  avg_recharge_inr  subscribers
+     Premium    1471199.0            860.35          339
+    Standard    1323622.0            492.60          559
+ Standard HD    1283471.0            645.61          407
+Premium Plus    1262398.0           1075.30          228
+       Basic     782554.0            326.61          493
+  Basic Lite     334329.0            224.83          298
+
+pandas groupby check (Premium): {'sum': 1471199.0, 'mean': 860.35, 'subs': 339.0}
+
+==============================================================================
+Q2 subscribers who never successfully recharged (LEFT JOIN ... IS NULL)
+==============================================================================
+subscribers: 76 | of which tenure_months = 0: 68
+
+==============================================================================
+Q3 ranking within a city: RANK / DENSE_RANK / ROW_NUMBER
+==============================================================================
+subscribers with RANK() = 1 per city:
+ city
+Bengaluru    10
+Chennai      10
+Delhi         5
+Hyderabad     5
+Kolkata       2
+Mumbai        6
+Pune          4
+ROW_NUMBER() = 1 per city:
+ city
+Bengaluru    1
+Chennai      1
+Delhi        1
+Hyderabad    1
+Kolkata      1
+Mumbai       1
+Pune         1
+
+Kolkata first four rows:
+ subscriber_id    city  total  rnk  dense_rnk  row_num
+      TP00074 Kolkata 6876.0    1          1        1
+      TP00917 Kolkata 6876.0    1          1        2
+      TP00143 Kolkata 6582.0    3          2        3
+      TP01355 Kolkata 6582.0    3          2        4
+
+==============================================================================
+Q4 running total for TP00010
+==============================================================================
+recharge_id recharge_date  amount_inr  running_total
+    R000053    2025-10-15       498.0          498.0
+    R000055    2025-12-15       498.0          996.0
+    R000056    2026-01-15       498.0         1494.0
+    R000057    2026-02-15       498.0         1992.0
+    R000058    2026-03-13       498.0         2490.0
